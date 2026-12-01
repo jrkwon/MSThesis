@@ -1,0 +1,36 @@
+diff -u a/kg-korea.c b/kg-korea.c
+--- a/kg-korea.c
++++ b/kg-korea.c
+@@ -204,7 +204,7 @@
+     }
+     else {
+       nPathStack[nPathStackCnt][nPathStackDepth] = NULL;
+-      ppszPhrase[nPathStackCnt] = (char *)MemAlloc(strlen(*(pArc[nCnt].Value.pszStr))+1);
++      ppszPhrase[nPathStackCnt] = (char *)MemAlloc(MAX_STR_LEN);
+       strcpy(ppszPhrase[nPathStackCnt], *(pArc[nCnt].Value.pszStr));
+       if(nPathStackCnt < MAX_PATH_STACK_CNT)
+         nPathStackCnt++;
+diff -u a/kg-main.c b/kg-main.c
+--- a/kg-main.c
++++ b/kg-main.c
+@@ -79,7 +79,7 @@
+   }
+ 
+   fprintf(stderr, szTitle);
+-  bView = (pszArgv[2][0] == 'v') ? true : false;
++  bView = (nArgc == 3 && pszArgv[2][0] == 'v') ? true : false;
+   pszResultFile = pszArgv[1];
+ 
+   ReadEEndOfWordTable(szEEOWTableFileName, bView);
+diff -u a/kg-node.c b/kg-node.c
+--- a/kg-node.c
++++ b/kg-node.c
+@@ -169,7 +169,7 @@
+ {
+   int i;
+ 
+-  for(i = 0; pszRelationStr[i]; i++) {
++  for(i = 0; pszRelation[i]; i++) {
+     if(!strcmp(pszRelationStr, pszRelation[i]))
+       return i;
+   }

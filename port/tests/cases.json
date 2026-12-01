@@ -1,0 +1,25 @@
+[
+  {
+    "input": "RESULT1.RCK",
+    "expected": "먹는다"
+  },
+  {
+    "input": "RESULT2.RCK",
+    "expected": "잤습니까",
+    "note": "EWFORM IRROM (interrogative), so the question form is correct even though the POS label says 잤습니다."
+  },
+  {
+    "input": "RESULT3.RCK",
+    "expected": "자게 됐습니까"
+  },
+  {
+    "input": "RESULT4.RCK",
+    "expected": "산그림자가 소리도 없는다 다가온다",
+    "note": "Characterization only: the POS label expects 소리도 없이. Not yet known whether this is a porting artifact or a limitation of the 1993 generator."
+  },
+  {
+    "input": "RESULT10.RCK",
+    "expected": "철수가 그린 풍경화가 전람회에서 특선으로 뽑혔다",
+    "note": "Matches the example sentence in the thesis (PAPER-GR.HWP.pdf, p. 44)."
+  }
+]

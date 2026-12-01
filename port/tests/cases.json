@@ -6,20 +6,21 @@
   {
     "input": "RESULT2.RCK",
     "expected": "잤습니까",
-    "note": "EWFORM IRROM (interrogative), so the question form is correct even though the POS label says 잤습니다."
+    "note": "The input sets EWFORM IRROM (interrogative, kg-ftr.h) with OHONOR HIGHR3, which KG-EEND.DAT maps to 습니까. The POS label 잤습니다 is not used for generation. With DECLM the output is 잤습니다."
   },
   {
     "input": "RESULT3.RCK",
-    "expected": "자게 됐습니까"
+    "expected": "자게 됐습니까",
+    "note": "Same as RESULT2: EWFORM IRROM gives 습니까. With DECLM the output is 자게 됐습니다."
   },
   {
     "input": "RESULT4.RCK",
     "expected": "산그림자가 소리도 없는다 다가온다",
-    "note": "Characterization only: the POS label expects 소리도 없이. Not yet known whether this is a porting artifact or a limitation of the 1993 generator."
+    "note": "Records the 1993 generator's behavior, not the intended sentence (소리도 없이). GetNextNode4PathStack descends one SUBCAT level per path element, so 없 takes the SYN of the enclosing clause (DECLM) instead of its own (ADVEW). The adverbial ending -이 is also not implemented for ADVEW. See port/README.md."
   },
   {
     "input": "RESULT10.RCK",
     "expected": "철수가 그린 풍경화가 전람회에서 특선으로 뽑혔다",
-    "note": "Matches the example sentence in the thesis (PAPER-GR.HWP.pdf, p. 44)."
+    "note": "Matches the POS label. The run printed in the thesis (PAPER-GR.HWP.pdf, pp. 44-45) shows the same input producing 뽑히게 되었다, which this version of the code cannot produce: GetPrefixPhrase adds only 히 for PASSIV."
   }
 ]

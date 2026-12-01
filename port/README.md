@@ -84,14 +84,44 @@ mode and compares the output with the expected sentence.
 | Input | Output |
 |---|---|
 | `RESULT1.RCK` | 먹는다 |
-| `RESULT2.RCK` | 잤습니까 (EWFORM IRROM is interrogative) |
+| `RESULT2.RCK` | 잤습니까 |
 | `RESULT3.RCK` | 자게 됐습니까 |
 | `RESULT4.RCK` | 산그림자가 소리도 없는다 다가온다 |
-| `RESULT10.RCK` | 철수가 그린 풍경화가 전람회에서 특선으로 뽑혔다 (matches the thesis, p. 44) |
+| `RESULT10.RCK` | 철수가 그린 풍경화가 전람회에서 특선으로 뽑혔다 |
 
-The `RESULT4.RCK` case only records current behavior. Its POS label expects
-소리도 없이, and it is not yet known whether the difference comes from the port
-or was already in the 1993 generator.
+Three of these differ from the sentence in the input's POS label. None of the
+differences comes from the port; the generator never reads POS, and the
+causes below are in the 1993 logic and data, which the port does not change.
+
+**RESULT2 and RESULT3 (습니까 instead of 습니다).** Both inputs set
+`EWFORM IRROM`. `kg-ftr.h` defines IRROM as 의문법 (interrogative), and
+`KG-EEND.DAT` maps IRROM with `OHONOR HIGHR3` to 습니까. The generator follows
+the features; the POS labels disagree with them. Changing IRROM to DECLM gives
+잤습니다 and 자게 됐습니다.
+
+**RESULT4 (없는다 instead of 없이).** Two causes:
+
+1. `GetNextNode4PathStack` (`kg-korea.c`) finds the syntactic node for each
+   phrase by descending one SUBCAT level per element of the SEM path. The path
+   for 없 is ADVEW, PRED, but the ADVEW daughter sits two SUBCAT levels down
+   (inside the HEADD 소리도_없이_다가온다). The search therefore stops at that
+   HEADD and 없 takes its SYN (EWFORM DECLM, LOWER1, PRESNT), which yields 없는다.
+   Instrumenting `GeneratePredPhrase` confirms 없 receives EWFORM DECLM.
+2. Even when the ADVEW node is reached (tested by moving it to the top SUBCAT
+   level), the adverbial ending is not implemented: `KG-NEND.DAT` has no ADVEW
+   entry, so the output is 소리도 없. The only code path that appends 이 (the
+   VMODI branch of `GeneratePredPhrase`) first overwrites the stem with the
+   feature name, which yields VMO.
+
+**RESULT10 (the thesis shows a different result).** The run printed in the
+thesis (`PAPER-GR.HWP.pdf`, pp. 44-45) uses the same input (PASSIV +, PAST,
+DECLM, no BECOME) and shows 뽑히게 되었다. This version of the code cannot
+produce that: `GetPrefixPhrase` adds only 히 for PASSIV, and 게 되 comes only
+from the BECOME feature. The sources in this repository are probably not the
+exact version used for that run.
+
+The test cases record current behavior so that changes to the port are
+detected; they are not claims about the intended output.
 
 ## Web UI
 
@@ -108,5 +138,8 @@ are rejected with a message.
   crashes, because `OpenDataFile` continues with a NULL file pointer. This is
   original behavior; `rock.py` always runs the generator in `build/`, where the
   tables are.
+- `GetTenseMorph` (`kg-korea.c`) scans `Tense2Morph[]`, which has no
+  terminating entry, so an unknown TENSE value reads past the array. Known
+  tense values are found before the end.
 - The generator frees none of the nodes it allocates. It is a short-lived
   process, so this has no effect in practice.

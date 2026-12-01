@@ -12,7 +12,7 @@ and compiles there. It builds two variants:
 | Variant | Directory | Patches | Generation behavior |
 |---|---|---|---|
 | original | `build/original` | `patches/*.patch` | Unchanged from 1993; only portability and memory-safety fixes |
-| fixed | `build/fixed` | also `patches/fixes/*.patch` | Corrects the dependent search and adds the adverbial ending -이 (see [Generation fixes](#generation-fixes)) |
+| fixed | `build/fixed` | also `patches/fixes/*.patch` | Corrects the dependent search and ending attachment, and adds the adverbial ending -이 (see [Generation fixes](#generation-fixes)) |
 
 Use the original variant to reproduce the thesis-era behavior.
 
@@ -146,9 +146,10 @@ detected; they are not claims about the intended output.
 
 ## Generation fixes
 
-`patches/fixes/0002-fix-dependent-search-and-adverbial-ending.patch` changes
-`kg-korea.c` and is applied only to the fixed variant. Each change is marked
-`[port fix]` in the patched source.
+The patches in `patches/fixes/` are applied only to the fixed variant. Each
+change is marked `[port fix]` in the patched source.
+
+`0002-fix-dependent-search-and-adverbial-ending.patch` (`kg-korea.c`):
 
 1. **Dependent search.** When the SUBCAT at the current level has no daughter
    with the path feature, `GetNextNode4PathStack` now follows the HEADD chain
@@ -165,6 +166,35 @@ a final consonant (없이, 같이, 많이). Vowel-final stems produce no ending,
 조용하, 다르 and 깨끗하 come out unchanged instead of 조용히, 달리 and 깨끗이.
 Choosing among -이, -히 and -리 would need a dictionary of adverb forms, which
 the 1993 data does not have.
+
+`0003-fix-ending-attachment.patch` (`kg-merge.c`, `kg-nend.c`):
+
+3. **Change flag for non-final endings.** `GetNEowPhrase` merges the ending
+   with `MergeHangulStr` only when the 어미변경 column of `KG-NEND.DAT` is 1,
+   and appends it otherwise. The original check was commented out, so every
+   ending was merged.
+4. **Final-consonant merge.** The last step of `MergeHangulStr`
+   (`MergeHangulChar`) moves the final consonant of the ending's first
+   syllable onto a vowel-final stem and drops the rest of that syllable. It
+   now runs only for the cases it was written for: endings starting with 습
+   or 는다 (자+습니다 gives 잡니다, 다가오+는다 gives 다가온다), endings starting
+   with a vowel or a single jamo (그리+ㄴ gives 그린, 자+었 gives 잤), and
+   after an inserted 으.
+
+Effect of 0003, checked by calling `MergeHangulStr` directly:
+
+| Stem + ending | original | fixed |
+|---|---|---|
+| 되 + 면 | 된 | 되면 |
+| 피 + 고 | (empty) | 피고 |
+| 하 + 는 | 한 | 하는 |
+| 하 + 겠 | (empty) | 하겠 |
+| 하 + 십시요 | 합시요 | 하십시요 |
+| 가 + 는가 | 간가 | 가는가 |
+
+Cases it does not change: vowel contraction still loses the ending in some
+pairs (오+아 gives an empty string), and 으 is not inserted before full-syllable
+endings (먹+면 gives 먹면).
 
 ## Inputs made from SEN-*.TXT
 
@@ -219,10 +249,10 @@ Results (`make test` checks these):
 | `RESULT5.RCK` | 글씨가 이 책들은 너무 작습니다 | same |
 | `RESULT6.RCK` | 소매가 웃옷이 저 사람들은 짧군요 | same |
 | `RESULT7.RCK` | 웃옷의 소매가 저기 서아 있는 사람들은 짧군요 | same |
-| `RESULT8.RCK` | 그 분이 노벨상을 타게 된 소문이 있다 | same |
-| `RESULT9.RCK` | 앞발이 짧ㄴ 토끼가 뜀박질을 잘 한 이유를 알겠어 | same |
+| `RESULT8.RCK` | 그 분이 노벨상을 타게 된 소문이 있다 | 그 분이 노벨상을 타게 되는 소문이 있다 |
+| `RESULT9.RCK` | 앞발이 짧ㄴ 토끼가 뜀박질을 잘 한 이유를 알겠어 | 앞발이 짧ㄴ 토끼가 뜀박질을 잘 하는 이유를 알겠어 |
 | `RESULT11.RCK` | exits with an error | 어떤 청년이 절이 이 근처에서 혹시 있습니까 묻었다 |
-| `RESULT12.RCK` | 새가 꽃이 봄이 된  운다 | same |
+| `RESULT12.RCK` | 새가 꽃이 봄이 된  운다 | 새가 꽃이 봄이 되면 피고 운다 |
 | `RESULT13.RCK` | 나는 그를 아직도 사랑하고 있+ 음을 이제야 알었습니다 | same |
 | `RESULT14.RCK` | exits with an error | 나는 그가 학생+ ㅁ을 모어요 |
 
@@ -237,7 +267,7 @@ limits of the 1993 generator:
    ㄴ다 rule to every ending after a vowel-final stem: 되+면 gives 된, 하+는
    gives 한, and 피+고 gives an empty string. `GetNEowPhrase` calls it for
    every non-final ending because the check of the table's 어미변경 flag is
-   commented out.
+   commented out. The fixed variant corrects this (patch 0003).
 3. **Missing phonology.** No 으 insertion (짧+ㄴ gives 짧ㄴ), no vowel
    harmony after a consonant-final stem (알+었 gives 알었), no contraction for
    auxiliaries (`GetAuxlPhrase` appends 아_있 with `strcat`, giving 서아 있는),

@@ -1,0 +1,112 @@
+# Rock-II on modern Unix
+
+This directory builds and runs **Rock-II (돌-2)**, the Korean sentence generator
+implemented for the 1993 master's thesis in this repository
+(`PAPER-GR.HWP.pdf`), with a current C compiler. It also provides a small local
+web UI.
+
+The original 1993 sources in the repository root are not modified. The
+Makefile copies them into `build/`, normalizes them, applies the patches in
+`patches/`, and compiles there.
+
+## Quick start
+
+```bash
+cd port
+make          # builds build/kg-rock
+make test     # regression tests on the original RESULT*.RCK inputs
+python3 webui/server.py   # then open http://127.0.0.1:8765/
+```
+
+Requirements: a C compiler (tested with gcc 11.4 on Ubuntu 22.04, x86-64),
+`make`, `patch`, and Python 3.8 or later (standard library only).
+
+Command line use, from `build/` because the generator loads `kg-*.dat` from
+the working directory:
+
+```bash
+cd build && ./kg-rock ../../RESULT10.RCK      # add `v` to print intermediate steps
+```
+
+Input and output are in KS C 5601 (EUC-KR); pipe the output through
+`iconv -f cp949 -t utf-8` on a UTF-8 terminal.
+
+## Hangul encodings in the repository
+
+| Encoding | Files |
+|---|---|
+| KS C 5601 (완성형) | Generator sources `KG-*.C/H`, data tables `KG-*.DAT`, inputs `RESULT*.RCK`, `SEN-2-3.TXT`, `SEN-6.TXT`, `CLIP.C` |
+| Johab (상용조합형) | `BUSA-BOJ.C/.DAT/.TXT`, `MK-BOJO.C`, the other `SEN-*.TXT` |
+
+As section 6 of the thesis states, the generator keeps all sources and data
+tables in KS C 5601 for portability, and converts to Johab internally
+(`KG-CODE.C`) only when it needs to split or combine jamo. The Johab files are
+earlier standalone tools from June 1993 (particle combination tables) and
+analysis notes; they are not part of the generator build. `CLIP.C` is pasted
+analysis output, not C source.
+
+When converting the Johab files, note that `iconv -f johab` maps byte `0x5C`
+to `₩` (U+20A9), so `\n` in `MK-BOJO.C` appears as `₩n`.
+
+## What the port changes
+
+Build settings (`Makefile`):
+
+- CRLF line endings and DOS end-of-file bytes (`0x1A`) are removed.
+- `-funsigned-char` is required. Hangul byte arithmetic such as
+  `(pszChar[0] << 8) + pszChar[1]` in `kg-merge.c` assumes unsigned `char`,
+  which Borland C provides with its `-K` option. Without it, `RESULT1.RCK`
+  produces 다 instead of 먹는다.
+- `-std=gnu89` accepts the K&R-style function definitions.
+- `-D__LARGE__` satisfies the large memory model check in `kg-main.c`.
+- `port.h` is force-included to declare functions the sources call without a
+  prototype. On 64-bit targets an implicit declaration truncates returned
+  pointers.
+
+Source fixes (`patches/0001-fix-latent-memory-bugs.patch`). Under MS-DOS these
+bugs read address 0 or overran heap blocks without crashing, so they never
+showed up there:
+
+1. `kg-node.c`, `GetRelationNumber`: the loop tested the input string
+   (`pszRelationStr[i]`) instead of the table (`pszRelation[i]`), so it passed
+   the table's terminating NULL to `strcmp`.
+2. `kg-korea.c`: each phrase buffer was allocated to the exact length of the
+   stem, and particles and endings were then appended with `strcat`, which
+   overflowed the heap block. The buffer is now `MAX_STR_LEN` bytes.
+3. `kg-main.c`: running without the optional second argument dereferenced
+   `argv[2]`, which is NULL.
+
+## Tests
+
+`make test` runs each input listed in `tests/cases.json` in normal and verbose
+mode and compares the output with the expected sentence.
+
+| Input | Output |
+|---|---|
+| `RESULT1.RCK` | 먹는다 |
+| `RESULT2.RCK` | 잤습니까 (EWFORM IRROM is interrogative) |
+| `RESULT3.RCK` | 자게 됐습니까 |
+| `RESULT4.RCK` | 산그림자가 소리도 없는다 다가온다 |
+| `RESULT10.RCK` | 철수가 그린 풍경화가 전람회에서 특선으로 뽑혔다 (matches the thesis, p. 44) |
+
+The `RESULT4.RCK` case only records current behavior. Its POS label expects
+소리도 없이, and it is not yet known whether the difference comes from the port
+or was already in the 1993 generator.
+
+## Web UI
+
+`webui/server.py` is a small HTTP server (Python standard library) bound to
+`127.0.0.1` by default. It serves `webui/index.html`, lists the `RESULT*.RCK`
+files as examples, and runs the generator through `rock.py`, which converts
+between Unicode and KS C 5601. Input is limited to the 2350 KS C 5601
+syllables the generator's code tables cover; other syllables (for example 똠)
+are rejected with a message.
+
+## Known limitations
+
+- If a data table cannot be opened, the generator prints a message and then
+  crashes, because `OpenDataFile` continues with a NULL file pointer. This is
+  original behavior; `rock.py` always runs the generator in `build/`, where the
+  tables are.
+- The generator frees none of the nodes it allocates. It is a short-lived
+  process, so this has no effect in practice.

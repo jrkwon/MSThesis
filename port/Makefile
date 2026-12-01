@@ -60,5 +60,46 @@ $(foreach v,$(VARIANTS),$(eval $(call VARIANT_RULES,$(v))))
 test: all
 	python3 tests/run_tests.py
 
+# ---------------------------------------------------------------------------
+# WebAssembly build for the standalone web page (web/rock-ii.html).
+# Needs clang with the wasm32 target and wasm-ld (tested with LLVM 10); no
+# Emscripten or WASI SDK. wasm/libc.c supplies the few C library functions
+# the generator uses, and the data tables are compiled into the module.
+
+comma    := ,
+WASM_CC  ?= clang
+LLVM_BIN ?= $(patsubst %/wasm-ld,%,$(firstword $(shell command -v wasm-ld 2>/dev/null) \
+                                               $(wildcard /usr/lib/llvm-*/bin/wasm-ld)))
+WASM_EXPORTS := rock_run rock_input_buffer rock_input_capacity \
+                rock_stdout rock_stdout_len rock_stderr rock_stderr_len
+WASM_FLAGS := --target=wasm32 -O2 -nostdlib -nostdinc \
+              -isystem $(shell $(WASM_CC) -print-resource-dir 2>/dev/null)/include \
+              -isystem wasm/include -Iwasm \
+              -Wl,--no-entry -Wl,--allow-undefined-file=wasm/imports.txt \
+              -Wl,--fatal-warnings -Wl,-z,stack-size=1048576 \
+              $(addprefix -Wl$(comma)--export=,$(WASM_EXPORTS))
+WASM_DEPS := wasm/libc.c wasm/glue.c wasm/wasm.h wasm/embed.py wasm/imports.txt \
+             $(wildcard wasm/include/*.h)
+
+.PHONY: wasm wasm-test web
+
+wasm: $(foreach v,$(VARIANTS),$(BUILD)/wasm/rock-$(v).wasm)
+
+$(BUILD)/wasm/rock-%.wasm: $(BUILD)/%/.prepared $(WASM_DEPS)
+	mkdir -p $(BUILD)/wasm
+	python3 wasm/embed.py $(BUILD)/$* $(BUILD)/wasm/data-$*.c
+	PATH="$(LLVM_BIN):$$PATH" $(WASM_CC) $(PORT_CFLAGS) $(WARN) $(WASM_FLAGS) \
+	  -o $@ $(addprefix $(BUILD)/$*/,$(SRCS)) wasm/libc.c wasm/glue.c \
+	  $(BUILD)/wasm/data-$*.c
+
+wasm-test: wasm
+	node tests/run_wasm_tests.js
+
+# Standalone page: one HTML file with both wasm builds and the examples.
+web: web/rock-ii.html
+
+web/rock-ii.html: wasm web/template.html web/rock-core.js web/build_page.py $(wildcard $(ORIG)/RESULT*.RCK)
+	python3 web/build_page.py
+
 clean:
 	rm -rf $(BUILD)

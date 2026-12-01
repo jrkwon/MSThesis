@@ -1,14 +1,24 @@
 # Build the Rock-II Korean sentence generator (1993) on a modern Unix system.
 #
 # The original sources in the repository root are never modified. They are
-# normalized into build/ (lower-case names, CRLF and DOS EOF bytes removed),
-# then the patches in patches/ are applied and the result is compiled there.
-# The data tables (kg-*.dat) are copied next to the binary because the
-# generator opens them relative to the working directory.
+# normalized into a build directory (lower-case names, CRLF and DOS EOF bytes
+# removed), patches are applied, and the result is compiled there. The data
+# tables (kg-*.dat) are copied next to the binary because the generator opens
+# them relative to the working directory.
+#
+# Two variants are built:
+#   build/original  patches/*.patch only: portability and memory-safety fixes,
+#                   generation behavior unchanged from 1993
+#   build/fixed     also patches/fixes/*.patch: corrections to the generation
+#                   logic (see README.md)
 
-ORIG    := ..
-BUILD   := build
-PATCHES := $(sort $(wildcard patches/*.patch))
+ORIG          := ..
+BUILD         := build
+PORT_PATCHES  := $(sort $(wildcard patches/*.patch))
+FIX_PATCHES   := $(sort $(wildcard patches/fixes/*.patch))
+VARIANTS      := original fixed
+PATCHES_original := $(PORT_PATCHES)
+PATCHES_fixed    := $(PORT_PATCHES) $(FIX_PATCHES)
 
 SRCS := kg-main.c kg-korea.c kg-ftr.c kg-node.c kg-reslt.c kg-nend.c \
         kg-eend.c kg-case.c kg-auxl.c kg-util.c kg-file.c kg-merge.c kg-code.c
@@ -27,23 +37,27 @@ WARN ?= -w
 
 .PHONY: all test clean
 
-all: $(BUILD)/kg-rock
+all: $(foreach v,$(VARIANTS),$(BUILD)/$(v)/kg-rock)
 
-$(BUILD)/.prepared: $(wildcard $(ORIG)/KG-*) $(PATCHES) port.h
-	rm -rf $(BUILD)
-	mkdir -p $(BUILD)
+define VARIANT_RULES
+$(BUILD)/$(1)/.prepared: $(wildcard $(ORIG)/KG-*) $(PATCHES_$(1)) port.h
+	rm -rf $(BUILD)/$(1)
+	mkdir -p $(BUILD)/$(1)
 	for f in $(ORIG)/KG-*.C $(ORIG)/KG-*.H $(ORIG)/KG-*.DAT; do \
-	  name=$$(basename "$$f" | tr 'A-Z' 'a-z'); \
-	  tr -d '\r\032' < "$$f" > $(BUILD)/$$name; \
+	  name=$$$$(basename "$$$$f" | tr 'A-Z' 'a-z'); \
+	  tr -d '\r\032' < "$$$$f" > $(BUILD)/$(1)/$$$$name; \
 	done
-	cp port.h $(BUILD)/
-	for p in $(PATCHES); do patch -s -d $(BUILD) -p1 < "$$p" || exit 1; done
-	touch $@
+	cp port.h $(BUILD)/$(1)/
+	for p in $(PATCHES_$(1)); do patch -s -d $(BUILD)/$(1) -p1 < "$$$$p" || exit 1; done
+	touch $$@
 
-$(BUILD)/kg-rock: $(BUILD)/.prepared
-	cd $(BUILD) && $(CC) $(CFLAGS) $(PORT_CFLAGS) $(WARN) -o kg-rock $(SRCS)
+$(BUILD)/$(1)/kg-rock: $(BUILD)/$(1)/.prepared
+	cd $(BUILD)/$(1) && $$(CC) $$(CFLAGS) $$(PORT_CFLAGS) $$(WARN) -o kg-rock $$(SRCS)
+endef
 
-test: $(BUILD)/kg-rock
+$(foreach v,$(VARIANTS),$(eval $(call VARIANT_RULES,$(v))))
+
+test: all
 	python3 tests/run_tests.py
 
 clean:

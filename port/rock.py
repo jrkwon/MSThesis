@@ -8,13 +8,18 @@ import subprocess
 import tempfile
 
 PORT_DIR = os.path.dirname(os.path.abspath(__file__))
-BUILD_DIR = os.path.join(PORT_DIR, "build")
-BINARY = os.path.join(BUILD_DIR, "kg-rock")
+BUILD_ROOT = os.path.join(PORT_DIR, "build")
 REPO_DIR = os.path.dirname(PORT_DIR)
 
 # Printed by kg-main.c right before the generated sentence.
 RESULT_MARKER = "♥ 한국어 생성결과입니다."
 ENCODING = "cp949"
+
+# Build variants produced by the Makefile:
+#   original  generation behavior unchanged from 1993
+#   fixed     with the generation-logic patches in patches/fixes/
+VARIANTS = ("original", "fixed")
+DEFAULT_VARIANT = "original"
 
 
 class GenerationError(Exception):
@@ -41,24 +46,31 @@ def encode_ks(text):
     return bytes(out)
 
 
-def generate(feature_structure, verbose=False, timeout=5):
+def generate(feature_structure, verbose=False, variant=DEFAULT_VARIANT,
+             timeout=5):
     """Run the generator on a feature structure (the .RCK file format).
+
+    variant selects the build in VARIANTS.
 
     Returns (sentence, trace). The trace holds the intermediate steps the
     generator prints in verbose mode, and is empty otherwise.
     Raises UnicodeEncodeError for characters outside KS C 5601 and
     GenerationError when the generator fails.
     """
-    if not os.path.exists(BINARY):
-        raise GenerationError(f"{BINARY} not found; run `make` in {PORT_DIR}")
+    if variant not in VARIANTS:
+        raise ValueError(f"unknown variant {variant!r}; choose from {VARIANTS}")
+    build_dir = os.path.join(BUILD_ROOT, variant)
+    binary = os.path.join(build_dir, "kg-rock")
+    if not os.path.exists(binary):
+        raise GenerationError(f"{binary} not found; run `make` in {PORT_DIR}")
     data = encode_ks(feature_structure.replace("\r\n", "\n"))
     fd, path = tempfile.mkstemp(suffix=".rck")
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
-        args = [BINARY, path] + (["v"] if verbose else [])
+        args = [binary, path] + (["v"] if verbose else [])
         # The generator loads kg-*.dat from the working directory.
-        proc = subprocess.run(args, cwd=BUILD_DIR, capture_output=True,
+        proc = subprocess.run(args, cwd=build_dir, capture_output=True,
                               timeout=timeout)
     finally:
         os.unlink(path)

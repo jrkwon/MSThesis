@@ -16,7 +16,8 @@
   {
     "input": "RESULT4.RCK",
     "expected": "산그림자가 소리도 없는다 다가온다",
-    "note": "Records the 1993 generator's behavior, not the intended sentence (소리도 없이). GetNextNode4PathStack descends one SUBCAT level per path element, so 없 takes the SYN of the enclosing clause (DECLM) instead of its own (ADVEW). The adverbial ending -이 is also not implemented for ADVEW. See port/README.md."
+    "note": "expected records the 1993 generator's behavior, not the intended sentence. GetNextNode4PathStack descends one SUBCAT level per path element, so 없 takes the SYN of the enclosing clause (DECLM) instead of its own (ADVEW), and the adverbial ending -이 is not implemented for ADVEW. expected_fixed is the output with patches/fixes/. See port/README.md.",
+    "expected_fixed": "산그림자가 소리도 없이 다가온다"
   },
   {
     "input": "RESULT10.RCK",

@@ -1,0 +1,65 @@
+--- a/kg-korea.c
++++ b/kg-korea.c
+@@ -249,12 +249,37 @@
+  *            SUBCAT의 가지 중에서 nFeature와 일치하는 속성이 있다면
+  *            그쪽 가지로, 아니면 HEADD가지 쪽으로 간다.
+  */
++/*
++ *  [port fix] Search the HEADD chain below pSubcat for a SUBCAT that has a
++ *  daughter with feature nFeature. The original search looked only one
++ *  SUBCAT level down per path element, so a dependent nested deeper (for
++ *  example the ADVEW daughter in RESULT4.RCK) took the syntactic
++ *  information of the enclosing clause. Returns NULL if not found.
++ */
++static NODE *FindDependentInHeadChain(NODE *pSubcat, int nFeature)
++{
++  int nArc;
++  NODE *pHead;
++
++  for(;;) {
++    nArc = GetArcNumber(pSubcat, HEADD);
++    if(nArc == -1 || (pHead = pSubcat->Arc[nArc].pNode) == NULL)
++      return NULL;
++    nArc = GetArcNumber(pHead, SUBCAT);
++    if(nArc == -1 || (pSubcat = pHead->Arc[nArc].pNode) == NULL)
++      return NULL;
++    nArc = GetArcNumber(pSubcat, nFeature);
++    if(nArc != -1)
++      return pSubcat->Arc[nArc].pNode;
++  }
++}
++
+ static NODE *GetNextNode4PathStack(pNode, nFeature)
+ NODE *pNode;
+ int  nFeature;
+ {
+   int nArc;
+-  NODE *pTempNode;
++  NODE *pTempNode, *pFound;
+ 
+   nArc = GetArcNumber(pNode, SUBCAT);
+   if(nArc == -1)
+@@ -262,6 +287,9 @@
+   pTempNode = pNode->Arc[nArc].pNode;
+   nArc = GetArcNumber(pTempNode, nFeature);
+   if(nArc == -1) {
++    pFound = FindDependentInHeadChain(pTempNode, nFeature);  /* [port fix] */
++    if(pFound != NULL)
++      return pFound;
+     nArc = GetArcNumber(pTempNode, HEADD);
+     if(nArc == -1)
+       DispError("HEADD가지가 없습니다. 노드 구조가 잘못되었습니다. [kg-korea::GetNextNode4PathStack]", true);
+@@ -441,8 +469,11 @@
+   }
+   else {
+     nFeature = GetFeatureNumber(pSyn->Arc[nArc].Value.pszStr[0]);
+-    if(nFeature == VMODI) {
+-      strcpy(pszPhrase, pSyn->Arc[nArc].Value.pszStr[0]);
++    /*
++     *  [port fix] Adverbial ending -i for ADVEW (and VMODI), e.g. eops -> eopsi.
++     *  The original VMODI branch copied the feature name over the stem.
++     */
++    if(nFeature == VMODI || nFeature == ADVEW) {
+       MergeHangulStr(pszPhrase, "이");
+       return;
+     }

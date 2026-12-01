@@ -71,8 +71,13 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError):
             self._json(400, {"error": "요청 형식이 잘못되었습니다."})
             return
+        variant = req.get("variant", rock.DEFAULT_VARIANT)
+        if variant not in rock.VARIANTS:
+            self._json(400, {"error": f"알 수 없는 버전입니다: {variant}"})
+            return
         try:
-            sentence, trace = rock.generate(text, bool(req.get("verbose")))
+            sentence, trace = rock.generate(text, bool(req.get("verbose")),
+                                            variant=variant)
         except UnicodeEncodeError as e:
             bad = e.object[e.start:e.end]
             self._json(200, {"error": "KS C 5601 완성형에 없는 글자"
@@ -90,8 +95,10 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
-    if not os.path.exists(rock.BINARY):
-        sys.exit(f"{rock.BINARY} not found; run `make` in {os.path.dirname(WEBUI_DIR)}")
+    for variant in rock.VARIANTS:
+        binary = os.path.join(rock.BUILD_ROOT, variant, "kg-rock")
+        if not os.path.exists(binary):
+            sys.exit(f"{binary} not found; run `make` in {rock.PORT_DIR}")
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Rock-II web UI: http://{args.host}:{args.port}/")
     server.serve_forever()

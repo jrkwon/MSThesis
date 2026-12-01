@@ -1,0 +1,11 @@
+--- a/kg-main.c
++++ b/kg-main.c
+@@ -104,7 +104,7 @@
+   NodeCopy(&Sem, pTempNode->Arc[nArcNum].pNode);
+ 
+   SortSemNode(&Sem);
+-  GenerateKoreanSentence(&Sem, &Node, szResultStr, bView);
++  GenerateKoreanSentence(&Sem, &Node, szResultStr);
+ 
+   printf("\n\n♥ 한국어 생성결과입니다.");
+   printf("\n\n%s\n", szResultStr);

@@ -25,6 +25,9 @@ make test     # regression tests on the original RESULT*.RCK inputs
 python3 webui/server.py   # then open http://127.0.0.1:8765/
 ```
 
+For a page that needs no server or installation, open `web/rock-ii.html` in a
+browser; see [Standalone web page](#standalone-web-page).
+
 Requirements: a C compiler (tested with gcc 11.4 on Ubuntu 22.04, x86-64),
 `make`, `patch`, and Python 3.8 or later (standard library only).
 
@@ -79,7 +82,9 @@ Build settings (`Makefile`):
   pointers.
 
 Source fixes applied to both variants
-(`patches/0001-fix-latent-memory-bugs.patch`). Under MS-DOS these
+(`patches/0001-fix-latent-memory-bugs.patch`; see also
+`patches/0004-fix-call-signature.patch` under
+[Standalone web page](#standalone-web-page)). Under MS-DOS these
 bugs read address 0 or overran heap blocks without crashing, so they never
 showed up there:
 
@@ -293,6 +298,41 @@ between Unicode and KS C 5601. Input is limited to the 2350 KS C 5601
 syllables the generator's code tables cover; other syllables (for example 똠)
 are rejected with a message. A version selector chooses between the original
 and fixed variants, defaulting to original.
+
+## Standalone web page
+
+`web/rock-ii.html` is a single HTML file that runs the generator in the
+browser. It contains both variants compiled to WebAssembly, the
+`RESULT*.RCK` examples, and the same interface as the local web UI. It needs
+no server, network access or installation: open the file, or serve it from
+any static host. Input never leaves the browser.
+
+How it is built (`make web`, which runs `make wasm` first):
+
+- `make wasm` compiles each variant's patched sources to
+  `build/wasm/rock-<variant>.wasm` with clang's wasm32 target and `wasm-ld`
+  (tested with LLVM 10). Emscripten and the WASI SDK are not needed:
+  `wasm/libc.c` implements the C library functions the generator uses
+  (allocation, strings, a printf subset, qsort/bsearch, read-only in-memory
+  files), and `wasm/embed.py` compiles the `kg-*.dat` tables into the module.
+  The only import is `js_exit`, which the page uses to stop a run when the
+  generator calls `exit()`.
+- `web/rock-core.js` converts between Unicode and KS C 5601 with the
+  browser's EUC-KR decoder, accepts only the KS C 5601 range, and runs each
+  generation in a fresh WebAssembly instance.
+- `web/build_page.py` embeds the JavaScript, the base64 modules and the
+  examples into `web/template.html` and writes `web/rock-ii.html`. The
+  generated file is committed so it can be opened or hosted directly.
+
+WebAssembly checks function signatures, so `port.h` declares the `void`
+functions that the 1993 sources call without a prototype, and
+`patches/0004-fix-call-signature.patch` removes an extra argument that
+`kg-main.c` passes to `GenerateKoreanSentence`. Neither changes the native
+behavior.
+
+`make wasm-test` runs every case in `tests/cases.json` through both wasm
+modules in Node.js (`tests/run_wasm_tests.js`); the results are identical to
+the native build.
 
 ## Known limitations
 

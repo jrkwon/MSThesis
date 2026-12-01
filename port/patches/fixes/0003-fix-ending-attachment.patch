@@ -1,0 +1,61 @@
+--- a/kg-merge.c
++++ b/kg-merge.c
+@@ -587,6 +587,27 @@
+  *  호출됨 :
+  *  설  명 :
+  */
++/*
++ *  [port fix] Decide whether MergeHangulChar may combine the stem's last
++ *  syllable with the ending. Its rule moves the final consonant of the
++ *  ending's first syllable onto a vowel-final stem and drops the rest of
++ *  that syllable. That is right for -seub (ja + seubnida -> jabnida) and
++ *  -neunda (dagao + neunda -> dagaonda), the forms the tables list, and
++ *  for endings that start with a vowel or a single jamo. Applied to other
++ *  endings it destroys them (doe + myeon -> doen, pi + go -> empty).
++ */
++static int IsMergeableEnding(char *pszChar2, char *pszStr2, char *pszInsBuf)
++{
++  char *pszFirst;
++
++  if(pszInsBuf[0] != '\0' || pszChar2[0] == '\0')
++    return true;
++  if(!strncmp(pszStr2, "습", 2) || !strncmp(pszStr2, "는다", 4))
++    return true;
++  pszFirst = GetFirstHanCharElement(pszChar2);
++  return (!strcmp(pszFirst, "ㅇ") || !strcmp(pszFirst, "")) ? true : false;
++}
++
+ char *MergeHangulStr(pszStr1, pszStr2/*, nIrregular*/)
+ char *pszStr1;
+ char *pszStr2;
+@@ -615,7 +636,8 @@
+   VocalHarmony(szBuf1, szBuf2);             /* ④ 모음조화      */
+ /*fnIrregular[nIrregular](szBuf1, szBuf2);*//* ⑤ 불규칙 처리   */
+   SoundShrink(szBuf1, szBuf2, szInsBuf);    /* ⑥ 모음축약      */
+-  MergeHangulChar(szBuf1, szBuf2, szInsBuf);/* ⑦ 자소합성      */
++  if(IsMergeableEnding(szBuf2, szStr2, szInsBuf))       /* [port fix] */
++    MergeHangulChar(szBuf1, szBuf2, szInsBuf);/* ⑦ 자소합성      */
+ 
+   sprintf(szResult, "%s%s%s", szBuf1, szInsBuf, szBuf2);
+   nLen = strlen(szStr1);
+--- a/kg-nend.c
++++ b/kg-nend.c
+@@ -167,8 +167,16 @@
+ /*        strcat(pszPhrase, (char *)GetTenseMorph(Feature2Str(nTense)));*/
+       }
+     }
+-    MergeHangulStr(pszPhrase, NEndOfWord[nCnt].szNEndOfWord);
+-/*    strcat(pszPhrase, NEndOfWord[nCnt].szNEndOfWord);*/
++    /*
++     *  [port fix] Attach the ending as the table's change flag says:
++     *  merge only when it is set, append otherwise. The original merged
++     *  every ending, so flag-0 endings such as -go and -neun were changed
++     *  after a vowel-final stem.
++     */
++    if(NEndOfWord[nCnt].bTrans)
++      MergeHangulStr(pszPhrase, NEndOfWord[nCnt].szNEndOfWord);
++    else
++      strcat(pszPhrase, NEndOfWord[nCnt].szNEndOfWord);
+   }
+ }
+ 

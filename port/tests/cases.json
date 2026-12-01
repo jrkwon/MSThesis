@@ -37,12 +37,14 @@
   {
     "input": "RESULT8.RCK",
     "expected": "그 분이 노벨상을 타게 된 소문이 있다",
-    "note": "From SEN-2-1. Target 그 분이 노벨상을 타게 되었다는 소문이 있다. There is no -다는 ending; PRENPR with PAST is used. MergeHangulStr turns 되+는 into 된."
+    "expected_fixed": "그 분이 노벨상을 타게 되는 소문이 있다",
+    "note": "From SEN-2-1. Target 그 분이 노벨상을 타게 되었다는 소문이 있다. There is no -다는 ending; PRENPR with PAST is used. MergeHangulStr turns 되+는 into 된. The fixed variant (patch 0003) gives 되는."
   },
   {
     "input": "RESULT9.RCK",
     "expected": "앞발이 짧ㄴ 토끼가 뜀박질을 잘 한 이유를 알겠어",
-    "note": "From SEN-2-2. Target 앞발이 짧은 토끼가 뜀박질을 잘 하는 이유를 알겠지? There is no -지 ending; IRROM LOWER2 gives 어. No 으 insertion (짧ㄴ), and MergeHangulStr turns 하+는 into 한."
+    "expected_fixed": "앞발이 짧ㄴ 토끼가 뜀박질을 잘 하는 이유를 알겠어",
+    "note": "From SEN-2-2. Target 앞발이 짧은 토끼가 뜀박질을 잘 하는 이유를 알겠지? There is no -지 ending; IRROM LOWER2 gives 어. No 으 insertion (짧ㄴ), and MergeHangulStr turns 하+는 into 한. The fixed variant (patch 0003) gives 하는."
   },
   {
     "input": "RESULT10.RCK",
@@ -58,7 +60,8 @@
   {
     "input": "RESULT12.RCK",
     "expected": "새가 꽃이 봄이 된  운다",
-    "note": "From SEN-5. Target 봄이 되면, 꽃이 피고 새가 운다. Clauses are ADVEW dependents as the SEN-5 note describes. MergeHangulStr turns 되+면 into 된 and 피+고 into an empty string; word order puts SUBJ first."
+    "expected_fixed": "새가 꽃이 봄이 되면 피고 운다",
+    "note": "From SEN-5. Target 봄이 되면, 꽃이 피고 새가 운다. Clauses are ADVEW dependents as the SEN-5 note describes. MergeHangulStr turns 되+면 into 된 and 피+고 into an empty string; word order puts SUBJ first. The fixed variant (patch 0003) gives 되면 and 피고."
   },
   {
     "input": "RESULT13.RCK",

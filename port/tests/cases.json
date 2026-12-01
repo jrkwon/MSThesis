@@ -20,8 +20,55 @@
     "expected_fixed": "산그림자가 소리도 없이 다가온다"
   },
   {
+    "input": "RESULT5.RCK",
+    "expected": "글씨가 이 책들은 너무 작습니다",
+    "note": "From SEN-1-0. Target 이 책들은 글씨가 너무 작습니다. The fixed word-order list puts SUBJ before TOPIC."
+  },
+  {
+    "input": "RESULT6.RCK",
+    "expected": "소매가 웃옷이 저 사람들은 짧군요",
+    "note": "From SEN-1-1. Target 저 사람들은 웃옷이 소매가 짧군요. The word-order list puts SUBJ before SUBJ2 before TOPIC."
+  },
+  {
+    "input": "RESULT7.RCK",
+    "expected": "웃옷의 소매가 저기 서아 있는 사람들은 짧군요",
+    "note": "From SEN-1-2. Target 저기 서 있는 사람들은 웃옷의 소매가 짧군요. Word order as above; auxiliaries are appended with strcat, so 서+아 is not contracted."
+  },
+  {
+    "input": "RESULT8.RCK",
+    "expected": "그 분이 노벨상을 타게 된 소문이 있다",
+    "note": "From SEN-2-1. Target 그 분이 노벨상을 타게 되었다는 소문이 있다. There is no -다는 ending; PRENPR with PAST is used. MergeHangulStr turns 되+는 into 된."
+  },
+  {
+    "input": "RESULT9.RCK",
+    "expected": "앞발이 짧ㄴ 토끼가 뜀박질을 잘 한 이유를 알겠어",
+    "note": "From SEN-2-2. Target 앞발이 짧은 토끼가 뜀박질을 잘 하는 이유를 알겠지? There is no -지 ending; IRROM LOWER2 gives 어. No 으 insertion (짧ㄴ), and MergeHangulStr turns 하+는 into 한."
+  },
+  {
     "input": "RESULT10.RCK",
     "expected": "철수가 그린 풍경화가 전람회에서 특선으로 뽑혔다",
     "note": "Matches the POS label. The run printed in the thesis (PAPER-GR.HWP.pdf, pp. 44-45) shows the same input producing 뽑히게 되었다, which this version of the code cannot produce: GetPrefixPhrase adds only 히 for PASSIV."
+  },
+  {
+    "input": "RESULT11.RCK",
+    "expected": "<error>",
+    "expected_fixed": "어떤 청년이 절이 이 근처에서 혹시 있습니까 묻었다",
+    "note": "From SEN-4. Target 어떤 청년이 \"이 근처에 혹시 절이 있습니까?\"라고 물었다. The original search reaches a node without SUBCAT and exits. Fixed: 라고 is attached only after REF, SPLOC always gives 에서, word order puts SUBJ first, and the ㄷ irregular is not applied."
+  },
+  {
+    "input": "RESULT12.RCK",
+    "expected": "새가 꽃이 봄이 된  운다",
+    "note": "From SEN-5. Target 봄이 되면, 꽃이 피고 새가 운다. Clauses are ADVEW dependents as the SEN-5 note describes. MergeHangulStr turns 되+면 into 된 and 피+고 into an empty string; word order puts SUBJ first."
+  },
+  {
+    "input": "RESULT13.RCK",
+    "expected": "나는 그를 아직도 사랑하고 있+ 음을 이제야 알었습니다",
+    "note": "From SEN-6. Target 나는 아직도 그를 사랑하고 있음을 이제야 알았습니다. GENCON's ending is a literal +, 음 is a separate word, and 알+었 lacks vowel harmony."
+  },
+  {
+    "input": "RESULT14.RCK",
+    "expected": "<error>",
+    "expected_fixed": "나는 그가 학생+ ㅁ을 모어요",
+    "note": "From SEN-7. Target 나는 그가 학생임을 몰랐어요. The original search exits as in RESULT11. Fixed: GENCON gives +, ㅁ is a separate word, and the 르 irregular is not applied."
   }
 ]

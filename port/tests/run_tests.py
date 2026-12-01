@@ -2,7 +2,8 @@
 
 Each case in cases.json has "expected" (the original variant) and, where the
 fixes change the result, "expected_fixed" (the fixed variant). Without
-"expected_fixed", both variants must produce "expected".
+"expected_fixed", both variants must produce "expected". The value "<error>"
+means the generator is expected to exit without a result.
 """
 import json
 import os
@@ -12,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rock  # noqa: E402
 
 CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cases.json")
+ERROR = "<error>"
 
 
 def expected_for(case, variant):
@@ -35,9 +37,13 @@ def main():
                 # Verbose mode must not change the result.
                 got_verbose, trace = rock.generate(source, verbose=True,
                                                    variant=variant)
-            except rock.GenerationError as e:
-                got, got_verbose, trace = f"<error: {e}>", None, ""
-            ok = got == want and got_verbose == got and trace
+            except rock.GenerationError:
+                got = got_verbose = ERROR
+                trace = ""
+            if want == ERROR:
+                ok = got == ERROR
+            else:
+                ok = got == want and got_verbose == got and trace
             failures += not ok
             print(f"{'PASS' if ok else 'FAIL'}  {case['input']:13} {got}")
             if not ok:

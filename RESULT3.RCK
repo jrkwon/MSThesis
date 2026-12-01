@@ -1,6 +1,14 @@
 [해석결과]
 
-((POS   자게_되었습니다)
+//
+// POS corrected on 2026-12-01: was 자게_되었습니다.
+// EWFORM IRROM is the interrogative mood (kg-ftr.h), and with
+// OHONOR HIGHR3 it generates -습니까 (KG-EEND.DAT), so the label
+// disagreed with the features. POS is a label only; the generator
+// does not read it, so the output is unchanged.
+//
+
+((POS   자게_되었습니까)
  (CAT   VERBP)
  (HEAD  (SYN    (EWFORM  IRROM)
                 (OHONOR  HIGHR3)

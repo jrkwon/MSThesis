@@ -6,12 +6,12 @@
   {
     "input": "RESULT2.RCK",
     "expected": "잤습니까",
-    "note": "The input sets EWFORM IRROM (interrogative, kg-ftr.h) with OHONOR HIGHR3, which KG-EEND.DAT maps to 습니까. The POS label 잤습니다 is not used for generation. With DECLM the output is 잤습니다."
+    "note": "EWFORM IRROM (interrogative, kg-ftr.h) with OHONOR HIGHR3 maps to 습니까 in KG-EEND.DAT. The POS label was 잤습니다 and was corrected to match the features; the generator does not read POS."
   },
   {
     "input": "RESULT3.RCK",
     "expected": "자게 됐습니까",
-    "note": "Same as RESULT2: EWFORM IRROM gives 습니까. With DECLM the output is 자게 됐습니다."
+    "note": "Same as RESULT2. The POS label was 자게_되었습니다 and was corrected to 자게_되었습니까. The generator contracts 되었 to 됐."
   },
   {
     "input": "RESULT4.RCK",

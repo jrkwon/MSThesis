@@ -52,6 +52,14 @@ earlier standalone tools from June 1993 (particle combination tables) and
 analysis notes; they are not part of the generator build. `CLIP.C` is pasted
 analysis output, not C source.
 
+The `SEN-*.TXT` files are hand-written analyses of test sentences, one per
+type of complex sentence: 서술절 (`SEN-1-*`), 관형절 (`SEN-2-*`), 부사절
+(`SEN-3`), 인용절 (`SEN-4`), 이어진 문장 (`SEN-5`), and 명사절 (`SEN-6`,
+`SEN-7`). Each shows the sentence, its dependency tree, and a draft feature
+structure (SYN, SEM, VAL, SUBCAT). `SEN-2-3` and `SEN-3` correspond to
+`RESULT10.RCK` and `RESULT4.RCK`; the other sentences have no `.RCK` input in
+the repository.
+
 When converting the Johab files, note that `iconv -f johab` maps byte `0x5C`
 to `₩` (U+20A9), so `\n` in `MK-BOJO.C` appears as `₩n`.
 
@@ -97,15 +105,15 @@ normal and verbose mode, and compares the output with the expected sentence.
 | `RESULT4.RCK` | 산그림자가 소리도 없는다 다가온다 | 산그림자가 소리도 없이 다가온다 |
 | `RESULT10.RCK` | 철수가 그린 풍경화가 전람회에서 특선으로 뽑혔다 | same |
 
-In the original variant, three of these differ from the sentence in the
-input's POS label. None of the differences comes from the port; the generator
-never reads POS, and the causes below are in the 1993 logic and data.
+The generator never reads the POS label; it generates from the HEAD features.
+None of the differences below comes from the port.
 
-**RESULT2 and RESULT3 (습니까 instead of 습니다).** Both inputs set
+**RESULT2 and RESULT3 (POS labels corrected).** Both inputs set
 `EWFORM IRROM`. `kg-ftr.h` defines IRROM as 의문법 (interrogative), and
-`KG-EEND.DAT` maps IRROM with `OHONOR HIGHR3` to 습니까. The generator follows
-the features; the POS labels disagree with them. Changing IRROM to DECLM gives
-잤습니다 and 자게 됐습니다.
+`KG-EEND.DAT` maps IRROM with `OHONOR HIGHR3` to 습니까. The POS labels said
+잤습니다 and 자게_되었습니다, which disagreed with the features, so they were
+corrected to 잤습니까 and 자게_되었습니까, with a comment in each file. The
+generated output did not change. (The generator writes 됐 for 되었.)
 
 **RESULT4 (없는다 instead of 없이).** Two causes:
 
